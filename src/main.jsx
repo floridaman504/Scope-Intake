@@ -1,20 +1,20 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import ScopeIntake from './ScopeIntake.jsx'
 import Login from './Login.jsx'
-import ForgotPassword from './ForgotPassword.jsx'
-import ResetPassword from './ResetPassword.jsx'
-import EmailConfirmed from './EmailConfirmed.jsx'
-import ChangeEmail from './ChangeEmail.jsx'
-import EmailChangeConfirmed from './EmailChangeConfirmed.jsx'
-import Join from './Join.jsx'
-import Dashboard from './Dashboard.jsx'
-import JobsQueue from './JobsQueue.jsx'
-import EmployeeManagement from './EmployeeManagement.jsx'
-import AuditLog from './AuditLog.jsx'
-import ErrorLog from './ErrorLog.jsx'
-import SessionRegistry from './SessionRegistry.jsx'
+const ForgotPassword = lazy(() => import('./ForgotPassword.jsx'))
+const ResetPassword = lazy(() => import('./ResetPassword.jsx'))
+const EmailConfirmed = lazy(() => import('./EmailConfirmed.jsx'))
+const ChangeEmail = lazy(() => import('./ChangeEmail.jsx'))
+const EmailChangeConfirmed = lazy(() => import('./EmailChangeConfirmed.jsx'))
+const Join = lazy(() => import('./Join.jsx'))
+const Dashboard = lazy(() => import('./Dashboard.jsx'))
+const JobsQueue = lazy(() => import('./JobsQueue.jsx'))
+const EmployeeManagement = lazy(() => import('./EmployeeManagement.jsx'))
+const AuditLog = lazy(() => import('./AuditLog.jsx'))
+const ErrorLog = lazy(() => import('./ErrorLog.jsx'))
+const SessionRegistry = lazy(() => import('./SessionRegistry.jsx'))
 import NotFound from './NotFound.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 import SessionExpiryWarning from './SessionExpiryWarning.jsx'
@@ -28,6 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <SessionExpiryWarning />
+          <Suspense fallback={<div style={{ padding: 24, color: '#C4C4C4' }}>Loading…</div>}>
           <Routes>
             <Route path="/" element={<ScopeIntake />} />
             <Route path="/login" element={<Login />} />
@@ -99,6 +100,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

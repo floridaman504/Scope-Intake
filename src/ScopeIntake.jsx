@@ -1,6 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { Camera, Video, MapPin, Lock, Wrench, Droplet, ChevronRight, ChevronLeft, Check, X, Upload, Phone } from 'lucide-react';
 import { supabase } from './supabaseClient.js';
+import { logSafeError } from './errorMessages.js';
+
+const clampText = (v, max) => (v ? String(v).slice(0, max) : null);
 
 // The subdomain this deployment serves. Scope-Intake's schema is built
 // for multi-tenant use (companies.subdomain, submit_public_job()),
@@ -261,11 +264,14 @@ p_cutting: answers.cutting || null,
 p_preference: answers.preference || null,
 p_leak_detection: answers.leak_detection || null,
 p_media: [],
-p_ai_job_type: brief.jobType || null,
-p_ai_urgency: brief.urgency || null,
-p_ai_materials: brief.likelyMaterials || [],
-p_ai_summary: brief.briefSummary || null,
-p_ai_watch_out: brief.watchOutFor || null,
+// AI-written fields are clamped to the database's length limits
+// (docs/migrations/2026-08-15-add-input-limits.sql). A long AI answer
+// must never be the reason a real customer's job fails to save.
+p_ai_job_type: clampText(brief.jobType, 200),
+p_ai_urgency: clampText(brief.urgency, 50),
+p_ai_materials: (Array.isArray(brief.likelyMaterials) ? brief.likelyMaterials : []).slice(0, 20),
+p_ai_summary: clampText(brief.briefSummary, 2000),
+p_ai_watch_out: clampText(brief.watchOutFor, 1000),
 });
 if (submitErr) throw submitErr;
 
@@ -320,7 +326,14 @@ failedUploads = media.length;
 // "we couldn't save your request, try again" state instead of the AI
 // brief, which would otherwise be actively misleading (a fully-formed
 // "ready for dispatch" screen for a job nobody at the company can see).
-console.error('Could not save job to database:', dbErr);
+// Written to the Error Log page (owner-only) with the database's own
+// code and details, so a failed save is diagnosable without needing
+// the customer's browser console.
+logSafeError(
+  'Could not save job to database:',
+  new Error(`${dbErr?.message || 'unknown'} | code=${dbErr?.code || ''} | details=${dbErr?.details || ''} | hint=${dbErr?.hint || ''}`),
+  'job save failed'
+);
 setSubmitFailed(true);
 } finally {
 setMediaUploadFailures(failedUploads);

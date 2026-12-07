@@ -90,10 +90,12 @@ describe('check-missed-leads handler', () => {
     for (const [k, v] of Object.entries(ENV)) process.env[k] = v;
   });
 
-  it('rejects methods other than POST/GET', async () => {
-    const res = makeRes();
-    await handler(makeReq({ method: 'DELETE' }), res);
-    expect(res.statusCode).toBe(405);
+  it('rejects methods other than POST', async () => {
+    for (const method of ['DELETE', 'GET']) {
+      const res = makeRes();
+      await handler(makeReq({ method }), res);
+      expect(res.statusCode).toBe(405);
+    }
   });
 
   it('rejects a missing or wrong cron secret', async () => {
