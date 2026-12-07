@@ -54,7 +54,7 @@ import { sendSafeError, logAppError } from '../_lib/errorResponse.js';
 const CLAIM_WINDOW_MINUTES = 60;
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
