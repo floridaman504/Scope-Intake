@@ -1,0 +1,19 @@
+name: Lead Lifeline heartbeat
+
+# Checks every 5 minutes that a lead can be saved, and texts/emails the
+# fallback list if not. GitHub's scheduler is best-effort (runs can start
+# late), so for a true 1-minute check also point an external uptime
+# monitor at the same URL with the x-cron-secret header.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: {}
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call heartbeat endpoint
+        run: |
+          curl -sf -X POST "https://scope-intake.vercel.app/api/v1/lifeline-heartbeat" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
