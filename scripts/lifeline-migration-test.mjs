@@ -6,6 +6,7 @@ import fs from 'fs';
 const db = new PGlite();
 await db.exec(`
 create role authenticated; create role service_role; create role anon;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 create table companies(id uuid primary key default gen_random_uuid(), name text, subdomain text);
 create table employees(id uuid primary key default gen_random_uuid(), company_id uuid, role text);
 create table jobs(id uuid primary key default gen_random_uuid());
@@ -14,6 +15,11 @@ create function get_my_role() returns text language sql as $$ select nullif(curr
 `);
 const dir=new URL('../docs/migrations/', import.meta.url).pathname;
 await db.exec(fs.readFileSync(dir+'2026-12-07-lead-lifeline-slice-1.sql','utf8'));
+console.log('BEFORE tighten, anon can read leads:', (await db.query(`select has_table_privilege('anon','public.leads','select') a`)).rows[0].a, '(expect true: Supabase defaults)');
+await db.exec(fs.readFileSync(dir+'2026-12-08-lead-lifeline-tighten-grants.sql','utf8'));
+const g = (await db.query(`select tablename, has_table_privilege('anon','public.'||tablename,'select') a, has_table_privilege('authenticated','public.'||tablename,'insert') i, has_table_privilege('authenticated','public.'||tablename,'select') s from pg_tables where schemaname='public' and tablename in ('company_phone_numbers','company_hours','company_holidays','oncall_schedule','ladder_settings','leads','lead_events','messages')`)).rows;
+const ev=['leads','lead_events','messages'];
+console.log('AFTER tighten: anon reads none:', g.every(r=>!r.a), '| staff read all:', g.every(r=>r.s), '| staff cannot insert event tables:', g.filter(r=>ev.includes(r.tablename)).every(r=>!r.i), '| staff can write settings:', g.filter(r=>!ev.includes(r.tablename)).every(r=>r.i));
 const r = await db.query(`select tablename, rowsecurity from pg_tables where schemaname='public' and tablename in ('company_phone_numbers','company_hours','company_holidays','oncall_schedule','ladder_settings','leads','lead_events','messages') order by 1`);
 console.log('tables:', r.rows.length, r.rows.every(x=>x.rowsecurity));
 console.log('anon select leads:', (await db.query(`select has_table_privilege('anon','public.leads','select') a`)).rows[0].a);
